@@ -1,0 +1,55 @@
+name: Build iOS (unsigned IPA)
+
+# Запуск вручную: Actions → «Build iOS (unsigned IPA)» → Run workflow → вписать адрес сервера.
+# Получается IPA без подписи: подписывает её Sideloadly/AltStore вашим Apple ID при установке.
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: 'Адрес вашего сервера, https://…'
+        required: true
+      app_id:
+        description: 'Bundle ID (можно оставить по умолчанию)'
+        required: false
+        default: 'com.example.smotrimvmeste'
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Capacitor и iOS-проект
+        working-directory: ios-app
+        env:
+          APP_URL: ${{ inputs.app_url }}
+          APP_ID: ${{ inputs.app_id }}
+        run: |
+          npm install
+          npx cap add ios
+          # Иконка приложения: заменяем стандартную
+          ICON=$(find ios/App/App/Assets.xcassets/AppIcon.appiconset -name '*.png' | head -n1)
+          if [ -n "$ICON" ] && [ -f icon.png ]; then cp icon.png "$ICON"; fi
+          npx cap sync ios
+
+      - name: Сборка (без подписи)
+        working-directory: ios-app/ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+
+      - name: Упаковка в IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/SmotrimVmeste.ipa" Payload)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SmotrimVmeste-ipa
+          path: SmotrimVmeste.ipa

@@ -1,0 +1,5 @@
+node_modules/
+.env
+data/
+ios-app/ios/
+ios-app/node_modules/

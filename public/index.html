@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b12">
+  <title>Смотрим вместе</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <!-- Вход (вне Telegram) -->
+  <section id="screen-login" class="screen center hidden">
+    <div class="logo">🎬</div>
+    <h1>Смотрим <span class="grad">вместе</span></h1>
+    <div class="tabs" role="tablist">
+      <button id="tab-login" type="button" class="tab on" role="tab">Вход</button>
+      <button id="tab-register" type="button" class="tab" role="tab">Регистрация</button>
+    </div>
+    <form id="login-form" autocomplete="on">
+      <input id="login-name" class="field" placeholder="Логин" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24">
+      <input id="login-display" class="field hidden" placeholder="Имя в чате (необязательно)" autocomplete="nickname" maxlength="24">
+      <input id="login-pass" class="field" type="password" placeholder="Пароль" autocomplete="current-password" maxlength="72">
+      <input id="login-code" class="field hidden" placeholder="Код приглашения" autocomplete="off" autocapitalize="none">
+      <button id="login-submit" class="btn big">Войти</button>
+    </form>
+    <p id="login-err" class="err"></p>
+  </section>
+
+  <!-- Создание комнаты -->
+  <section id="screen-create" class="screen center hidden">
+    <div class="logo">🎬</div>
+    <h1>Смотрим <span class="grad">вместе</span></h1>
+    <p class="muted">Вставьте ссылку на видео — комната появится сразу, а друзья смогут присоединиться и смотреть синхронно.</p>
+
+    <input id="create-url" class="field" type="url" placeholder="https://…" autocomplete="off">
+    <button id="create-btn" class="btn big">Создать комнату</button>
+    <p id="create-err" class="err"></p>
+    <button id="logout-btn" type="button" class="linkbtn hidden"></button>
+
+    <div class="chips"><span>YouTube</span><span>RuTube</span><span>VK Видео</span></div>
+  </section>
+
+  <!-- Комната -->
+  <section id="screen-room" class="hidden">
+    <header class="topbar">
+      <div class="chip" title="Зрителей в комнате"><span class="dot"></span><span id="users-n">1</span><span id="lock" class="hidden" title="Управляет только создатель">🔒</span></div>
+      <div id="status" class="status"></div>
+      <button id="sound-btn" class="btn small glass icon" title="Звук сообщений" aria-label="Звук сообщений">🔔</button>
+      <button id="share-btn" class="btn small">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+        Пригласить
+      </button>
+      <button id="close-btn" class="btn small danger">Выйти</button>
+    </header>
+
+    <div id="stage">
+      <div id="player"></div>
+      <div id="empty" class="overlay hidden">
+        <div class="empty-ico">▶</div>
+        <div>Вставьте ссылку на видео ниже</div>
+      </div>
+      <button id="unmute" class="btn small glass hidden">🔇 Включить звук</button>
+      <div id="waiting" class="overlay dim hidden">
+        <div class="empty-ico">⏳</div>
+        <div id="waiting-text">Ждём остальных…</div>
+        <button id="startnow-btn" type="button" class="btn small">Начать сейчас</button>
+      </div>
+      <div id="fx" aria-hidden="true"></div>
+    </div>
+
+    <div id="fx-bar" role="group" aria-label="Быстрые реакции"></div>
+
+    <form id="load-form">
+      <input id="load-url" class="field" type="url" placeholder="Ссылка на видео…" autocomplete="off">
+      <button id="load-btn" class="btn small">Смотреть</button>
+      <button id="add-btn" type="button" class="btn small glass icon" title="Добавить в очередь" aria-label="Добавить в очередь">＋</button>
+    </form>
+
+    <div id="queue-row">
+      <div id="now-title" class="now">Видео не выбрано</div>
+      <button id="queue-btn" type="button" class="btn small glass">📋 Очередь · <b id="queue-n">0</b></button>
+      <button id="next-btn" type="button" class="btn small glass icon" title="Следующее видео" aria-label="Следующее видео">⏭</button>
+      <button id="mode-btn" type="button" class="btn small glass icon hidden" aria-label="Режим управления">👥</button>
+    </div>
+    <p id="err" class="err"></p>
+
+    <div id="chat">
+      <div id="messages"></div>
+      <div id="typing" aria-live="polite">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="typing-text"></span>
+      </div>
+      <div id="reply-bar" class="hidden">
+        <div class="reply-body">
+          <div class="reply-name"></div>
+          <div class="reply-text"></div>
+        </div>
+        <button id="reply-cancel" type="button" aria-label="Отменить ответ">✕</button>
+      </div>
+      <div id="mention-list" class="hidden" role="listbox" aria-label="Упомянуть"></div>
+      <form id="chat-form">
+        <input id="chat-input" class="field" type="text" maxlength="500" placeholder="Сообщение…" autocomplete="off">
+        <button class="btn send" aria-label="Отправить">➤</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Комната закрыта -->
+  <section id="screen-closed" class="screen center hidden">
+    <div class="logo">🔒</div>
+    <h1>Комната закрыта</h1>
+    <p class="muted">Создатель завершил совместный просмотр.</p>
+    <div id="closed-duration" class="chip hidden"></div>
+    <button id="new-room-btn" class="btn big">Создать новую комнату</button>
+    <button id="exit-btn" class="btn big ghost">Закрыть</button>
+  </section>
+
+  <!-- Очередь -->
+  <div id="sheet" class="hidden" role="dialog" aria-label="Очередь">
+    <div class="sheet-back"></div>
+    <div class="sheet-card">
+      <div class="sheet-head"><b>Очередь</b><button id="sheet-close" type="button" aria-label="Закрыть">✕</button></div>
+      <div id="queue-list"></div>
+    </div>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
